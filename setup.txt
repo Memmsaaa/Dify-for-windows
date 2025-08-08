@@ -1,0 +1,111 @@
+# Difyインストール
+https://qiita.com/yuki_ink/items/1367e0b2bb09c95c0570
+
+# WLSの設定
+https://learn.microsoft.com/ja-jp/windows/wsl/install-manual#step-1---enable-the-windows-subsystem-for-linux
+# Step1
+管理者として PowerShell を開き 実行
+dism.exe /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart
+
+# Step2
+Windows ver 2004以降である。
+
+# Step3
+dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
+
+# Step4
+https://wslstorestorage.blob.core.windows.net/wslblob/wsl_update_x64.msi
+または
+wsl.exe --install
+
+# Step5
+wsl --set-default-version 2
+
+# Dockerリポジット追加
+sudo apt-get update
+↓↓↓↓
+sudo apt-get install apt-transport-https ca-certificates curl gnupg-agent software-properties-common
+↓↓↓
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
+↓↓↓
+sudo apt-key fingerprint 0EBFCD88
+↓↓↓
+sudo add-apt-repository "deb [arch=amd64] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable"
+
+# DockerCE Install
+sudo apt-get update
+↓↓↓
+sudo apt-get install docker-ce docker-ce-cli containerd.io
+↓↓↓
+docker -v
+
+# Docker のプロキシ設定
+sudo mkdir /etc/systemd/system/docker.service.d/
+↓↓↓
+mkdir ~/.docker
+↓↓↓
+/etc/systemd/system/docker.service.d/override.conf
+
+[Service]
+Environment="HTTP_PROXY=http://192.168.11.9:3128"
+Environment="HTTPS_PROXY=http://192.168.11.9:3128"
+Environment="NO_PROXY=localhost,127.0.0.1"
+
+↓↓↓
+~/.docker/config.json
+
+{
+  "proxies": {
+    "default": {
+      "httpProxy": "http://192.168.11.9:3128",
+      "httpsProxy": "http://192.168.11.9:3128",
+      "noProxy": "localhost,127.0.0.1"
+    }
+  }
+}
+↓↓↓
+sudo systemctl daemon-reload
+↓↓↓
+sudo systemctl restart docker
+↓↓↓
+sudo systemctl show --property=Environment docker
+Environment=HTTP_PROXY=http://192.168.11.9:3128 HTTPS_PROXY=http://192.168.11.9:3128 NO_PROXY=localhost,127.0.0.1
+↓↓↓
+sudo usermod -a -G docker `whoami`
+↓↓↓
+exit
+
+# Dockerの動作確認
+docker image pull nginx
+↓↓↓
+docker image ls
+↓↓↓
+docker container run -d -p 8080:80 --name webserver nginx
+↓↓↓
+docker container stop webserver
+↓↓↓
+docker container ps
+
+# Git導入
+sudo apt-get install git
+↓↓↓
+dpkg -l git
+### gitのプロキシ設定
+git config --global http.proxy http://192.168.11.9:3128
+
+# Difyのインストール
+sudo mkdir /Dify
+↓↓↓ ##権限付与
+sudo chmod 777 Dify
+↓↓↓
+cd /Dify
+↓↓↓
+git clone https://github.com/langgenius/dify.git
+↓↓↓
+### docker-compose.yamlの修正
+↓↓↓
+cd dify/docker
+↓↓↓
+cp .env.example .env
+↓↓↓
+docker compose up -d
